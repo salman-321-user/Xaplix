@@ -14,7 +14,7 @@
         </Grid>
 
         <!-- Score -->
-        <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Background="{StaticResource HeroGradient}" Margin="0,20,0,14">
+        <ContentControl DockPanel.Dock="Top" Style="{StaticResource Card}" Background="{StaticResource HeroGradient}" Margin="0,20,0,14">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
@@ -46,14 +46,14 @@
                     <Button Content="Open Windows Security" Command="{Binding OpenWindowsSecurityCommand}" MinWidth="190" Margin="0,8,0,0" />
                 </StackPanel>
             </Grid>
-        </Border>
+        </ContentControl>
 
         <!-- Checks -->
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <ItemsControl ItemsSource="{Binding Checks}" Margin="0,0,10,0">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Style="{StaticResource RowCard}">
+                        <ContentControl Style="{StaticResource RowCard}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
@@ -77,7 +77,7 @@
                                         Visibility="{Binding HasAction, Converter={StaticResource BoolToVis}}"
                                         VerticalAlignment="Center" Margin="16,0,0,0" Padding="14,7" FontSize="12.5" />
                             </Grid>
-                        </Border>
+                        </ContentControl>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

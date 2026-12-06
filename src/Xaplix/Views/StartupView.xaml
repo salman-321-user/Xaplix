@@ -19,7 +19,7 @@
             <ItemsControl ItemsSource="{Binding Items}" Margin="0,0,10,0">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Style="{StaticResource RowCard}">
+                        <ContentControl Style="{StaticResource RowCard}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
@@ -63,7 +63,7 @@
                                                   CommandParameter="{Binding}" />
                                 </StackPanel>
                             </Grid>
-                        </Border>
+                        </ContentControl>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

@@ -101,8 +101,13 @@ public sealed class CleanerViewModel : ObservableObject
             int finished = 0;
             long total = 0;
 
+            // Too many scans at once make a slow disk thrash, so the number depends on the PC.
+            using var gate = new SemaphoreSlim(Fx.MaxParallelScans);
+
             async Task ScanOneAsync(JunkCategory category)
             {
+                category.Status = "Waiting…";
+                await gate.WaitAsync();
                 category.Status = "Scanning…";
                 try
                 {
@@ -136,6 +141,10 @@ public sealed class CleanerViewModel : ObservableObject
                 catch (Exception ex)
                 {
                     category.Status = "Scan failed: " + ex.Message;
+                }
+                finally
+                {
+                    gate.Release();
                 }
 
                 // Continuations run on the UI thread, so these updates never race.

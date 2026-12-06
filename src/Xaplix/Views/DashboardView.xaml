@@ -8,7 +8,7 @@
             <TextBlock Text="{Binding Greeting}" Style="{StaticResource PageSubtitle}" />
 
             <!-- Hero -->
-            <Border Style="{StaticResource Card}" Background="{StaticResource HeroGradient}" Margin="0,22,0,0" Padding="26">
+            <ContentControl Style="{StaticResource Card}" Background="{StaticResource HeroGradient}" Margin="0,22,0,0" Padding="26">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -34,7 +34,7 @@
                         <Button Content="Check security" Command="{Binding SecurityCheckCommand}" MinWidth="180" Padding="18,11" Margin="0,10,0,0" />
                     </StackPanel>
                 </Grid>
-            </Border>
+            </ContentControl>
 
             <!-- Live stats -->
             <Grid Margin="0,18,0,0">
@@ -46,7 +46,7 @@
                     <ColumnDefinition Width="1.4*" />
                 </Grid.ColumnDefinitions>
 
-                <Border Style="{StaticResource HoverCard}">
+                <ContentControl Style="{StaticResource HoverCard}">
                     <StackPanel>
                         <TextBlock Text="Processor" Style="{StaticResource SectionTitle}" />
                         <Grid Width="130" Height="130" Margin="0,16,0,10">
@@ -59,9 +59,9 @@
                         </Grid>
                         <TextBlock Text="{Binding LogicalProcessors}" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
                     </StackPanel>
-                </Border>
+                </ContentControl>
 
-                <Border Grid.Column="2" Style="{StaticResource HoverCard}">
+                <ContentControl Grid.Column="2" Style="{StaticResource HoverCard}">
                     <StackPanel>
                         <TextBlock Text="Memory" Style="{StaticResource SectionTitle}" />
                         <Grid Width="130" Height="130" Margin="0,16,0,10">
@@ -74,9 +74,9 @@
                         </Grid>
                         <TextBlock Text="{Binding RamText}" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
                     </StackPanel>
-                </Border>
+                </ContentControl>
 
-                <Border Grid.Column="4" Style="{StaticResource HoverCard}">
+                <ContentControl Grid.Column="4" Style="{StaticResource HoverCard}">
                     <StackPanel>
                         <TextBlock Text="This PC" Style="{StaticResource SectionTitle}" />
                         <Grid Margin="0,14,0,0">
@@ -110,7 +110,7 @@
                             <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Uptime}" Margin="0" />
                         </Grid>
                     </StackPanel>
-                </Border>
+                </ContentControl>
             </Grid>
 
             <!-- Drives -->
@@ -123,7 +123,7 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Style="{StaticResource HoverCard}" Margin="0,0,16,16">
+                        <ContentControl Style="{StaticResource HoverCard}" Margin="0,0,16,16">
                             <StackPanel>
                                 <DockPanel>
                                     <TextBlock Style="{StaticResource Icon}" Text="&#xEDA2;" FontSize="18" />
@@ -134,7 +134,7 @@
                                 <ProgressBar Value="{Binding UsedPercent, Mode=OneWay}" Maximum="100" Margin="0,14,0,9" />
                                 <TextBlock Text="{Binding SpaceText}" Style="{StaticResource Caption}" />
                             </StackPanel>
-                        </Border>
+                        </ContentControl>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

@@ -57,7 +57,7 @@ public sealed class DashboardViewModel : ObservableObject, IActivatable
             }
         });
 
-        _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
+        _timer = new DispatcherTimer { Interval = Fx.LiveUpdateInterval };
         _timer.Tick += (_, _) => UpdateLiveStats();
         // The timer is started by OnActivated, and only runs while the dashboard is on screen.
     }

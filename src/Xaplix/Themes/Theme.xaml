@@ -56,6 +56,7 @@
     </LinearGradientBrush>
 
     <DropShadowEffect x:Key="CardShadow" BlurRadius="28" ShadowDepth="8" Direction="270" Opacity="0.5" Color="#000000" RenderingBias="Performance" />
+    <DropShadowEffect x:Key="ControlShadow" BlurRadius="12" ShadowDepth="3" Direction="270" Opacity="0.45" Color="#000000" RenderingBias="Performance" />
     <DropShadowEffect x:Key="SoftShadow" BlurRadius="14" ShadowDepth="3" Direction="270" Opacity="0.45" Color="#000000" RenderingBias="Performance" />
     <DropShadowEffect x:Key="AccentGlow" BlurRadius="22" ShadowDepth="4" Direction="270" Opacity="0.6" Color="#6A6CFF" RenderingBias="Performance" />
     <DropShadowEffect x:Key="LogoGlow" BlurRadius="24" ShadowDepth="0" Opacity="0.75" Color="#6A6CFF" RenderingBias="Performance" />
@@ -106,39 +107,73 @@
 
     <!-- ========== Cards ========== -->
     <Storyboard x:Key="CardEnter">
-        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.45" EasingFunction="{StaticResource EaseOut}" />
-        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" From="18" To="0"
-                         Duration="0:0:0.6" EasingFunction="{StaticResource EaseOutStrong}" />
+        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.4" EasingFunction="{StaticResource EaseOut}" />
+        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" From="16" To="0"
+                         Duration="0:0:0.5" EasingFunction="{StaticResource EaseOutStrong}" />
     </Storyboard>
 
-    <!-- A raised panel with a lit top edge and a soft shadow. It fades and slides in when shown. -->
-    <Style x:Key="Card" TargetType="Border">
+    <!--
+        A raised panel with a lit top edge and a soft shadow.
+        Speed: the shadow is its own layer, drawn once and kept as a cached image (BitmapCache).
+        So when anything inside the card changes (live gauges, hover, scrolling), only the content
+        is redrawn, never the blurred shadow. On slower PCs the shadow is turned off (see Fx).
+    -->
+    <Style x:Key="Card" TargetType="ContentControl">
         <Setter Property="Background" Value="{StaticResource CardBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource CardEdgeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="16" />
         <Setter Property="Padding" Value="20" />
-        <Setter Property="Effect" Value="{StaticResource CardShadow}" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Stretch" />
         <Setter Property="RenderTransform">
             <Setter.Value>
                 <TranslateTransform />
             </Setter.Value>
         </Setter>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContentControl">
+                    <Grid>
+                        <Border CornerRadius="{TemplateBinding h:Fx.CornerRadius}"
+                                Background="#0A0E17" Effect="{TemplateBinding h:Fx.Shadow}"
+                                IsHitTestVisible="False">
+                            <Border.CacheMode>
+                                <BitmapCache EnableClearType="False" SnapsToDevicePixels="False" />
+                            </Border.CacheMode>
+                        </Border>
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{TemplateBinding h:Fx.CornerRadius}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        </Border>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="h:Fx.Shadow" Value="{DynamicResource CardShadow}" />
         <Style.Triggers>
-            <EventTrigger RoutedEvent="Loaded">
-                <BeginStoryboard Storyboard="{StaticResource CardEnter}" />
-            </EventTrigger>
+            <!-- The entrance animation runs only when this PC can show animations smoothly. -->
+            <DataTrigger Binding="{Binding Source={x:Static h:Fx.Animations}}" Value="True">
+                <DataTrigger.EnterActions>
+                    <BeginStoryboard Storyboard="{StaticResource CardEnter}" />
+                </DataTrigger.EnterActions>
+            </DataTrigger>
         </Style.Triggers>
     </Style>
 
     <!-- A card that lifts towards you under the mouse. -->
-    <Style x:Key="HoverCard" TargetType="Border" BasedOn="{StaticResource Card}">
+    <Style x:Key="HoverCard" TargetType="ContentControl" BasedOn="{StaticResource Card}">
         <Style.Triggers>
             <EventTrigger RoutedEvent="MouseEnter">
                 <BeginStoryboard>
                     <Storyboard>
                         <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" To="-4"
-                                         Duration="0:0:0.22" EasingFunction="{StaticResource EaseOut}" />
+                                         Duration="0:0:0.2" EasingFunction="{StaticResource EaseOut}" />
                     </Storyboard>
                 </BeginStoryboard>
             </EventTrigger>
@@ -146,19 +181,19 @@
                 <BeginStoryboard>
                     <Storyboard>
                         <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" To="0"
-                                         Duration="0:0:0.3" EasingFunction="{StaticResource EaseOut}" />
+                                         Duration="0:0:0.25" EasingFunction="{StaticResource EaseOut}" />
                     </Storyboard>
                 </BeginStoryboard>
             </EventTrigger>
         </Style.Triggers>
     </Style>
 
-    <!-- A slim list row (security checks, startup apps). -->
-    <Style x:Key="RowCard" TargetType="Border" BasedOn="{StaticResource HoverCard}">
-        <Setter Property="CornerRadius" Value="13" />
+    <!-- A slim list row (security checks, startup apps, junk categories). -->
+    <Style x:Key="RowCard" TargetType="ContentControl" BasedOn="{StaticResource HoverCard}">
+        <Setter Property="h:Fx.CornerRadius" Value="13" />
         <Setter Property="Padding" Value="16,13" />
         <Setter Property="Margin" Value="0,0,0,10" />
-        <Setter Property="Effect" Value="{StaticResource SoftShadow}" />
+        <Setter Property="h:Fx.Shadow" Value="{DynamicResource SoftShadow}" />
     </Style>
 
     <!-- ========== Buttons ========== -->
@@ -184,7 +219,11 @@
                 <ControlTemplate TargetType="Button">
                     <Grid>
                         <!-- The shadow is on its own layer so the text stays sharp. -->
-                        <Border x:Name="Shadow" CornerRadius="10" Background="{TemplateBinding Background}" Effect="{StaticResource SoftShadow}" />
+                        <Border x:Name="Shadow" CornerRadius="10" Background="{TemplateBinding Background}" Effect="{DynamicResource ControlShadow}" IsHitTestVisible="False">
+                            <Border.CacheMode>
+                                <BitmapCache EnableClearType="False" />
+                            </Border.CacheMode>
+                        </Border>
                         <Border Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
@@ -222,6 +261,9 @@
                                 </BeginStoryboard>
                             </Trigger.ExitActions>
                         </Trigger>
+                        <Trigger Property="Tag" Value="Glow">
+                            <Setter TargetName="Shadow" Property="Effect" Value="{DynamicResource AccentGlow}" />
+                        </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Trigger.EnterActions>
                                 <BeginStoryboard>
@@ -255,7 +297,8 @@
     <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
         <Setter Property="Background" Value="{StaticResource BrandGradient}" />
         <Setter Property="BorderBrush" Value="#40FFFFFF" />
-        <Setter Property="Effect" Value="{StaticResource AccentGlow}" />
+        <!-- Glow comes from the button's own shadow layer, so the text stays sharp and is never re-blurred. -->
+        <Setter Property="Tag" Value="Glow" />
     </Style>
 
     <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
@@ -391,7 +434,7 @@
                             </Border.Background>
                         </Border>
                         <!-- Selected: a lit, raised pill -->
-                        <Border x:Name="SelBg" CornerRadius="12" Opacity="0" BorderThickness="1" Effect="{StaticResource SoftShadow}">
+                        <Border x:Name="SelBg" CornerRadius="12" Opacity="0" BorderThickness="1" Effect="{DynamicResource ControlShadow}">
                             <Border.Background>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
                                     <GradientStop Color="#425B93FF" Offset="0" />
@@ -406,7 +449,7 @@
                             </Border.BorderBrush>
                         </Border>
                         <Border x:Name="Marker" Width="4" Height="20" CornerRadius="2" HorizontalAlignment="Left"
-                                Background="{StaticResource BrandGradient}" Effect="{StaticResource AccentGlow}" RenderTransformOrigin="0.5,0.5">
+                                Background="{StaticResource BrandGradient}" Effect="{DynamicResource AccentGlow}" RenderTransformOrigin="0.5,0.5">
                             <Border.RenderTransform>
                                 <ScaleTransform ScaleY="0" />
                             </Border.RenderTransform>
@@ -473,7 +516,7 @@
                         <Grid Width="20" Height="20" VerticalAlignment="Center">
                             <Border x:Name="Box" CornerRadius="6" BorderThickness="1.5" BorderBrush="#4A5670" Background="#0FFFFFFF" />
                             <Border x:Name="Fill" CornerRadius="6" Background="{StaticResource BrandGradient}" Opacity="0"
-                                    RenderTransformOrigin="0.5,0.5" Effect="{StaticResource AccentGlow}">
+                                    RenderTransformOrigin="0.5,0.5" Effect="{DynamicResource AccentGlow}">
                                 <Border.RenderTransform>
                                     <ScaleTransform ScaleX="0.5" ScaleY="0.5" />
                                 </Border.RenderTransform>
@@ -533,7 +576,7 @@
                                 </LinearGradientBrush>
                             </Border.Background>
                         </Border>
-                        <Ellipse Width="20" Height="20" HorizontalAlignment="Left" Margin="3,0,0,0" Effect="{StaticResource SoftShadow}">
+                        <Ellipse Width="20" Height="20" HorizontalAlignment="Left" Margin="3,0,0,0" Effect="{DynamicResource ControlShadow}">
                             <Ellipse.Fill>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                                     <GradientStop Color="#FFFFFF" Offset="0" />
@@ -585,7 +628,7 @@
                         <!-- Inset track -->
                         <Border x:Name="PART_Track" Background="{TemplateBinding Background}" CornerRadius="5" BorderThickness="0,1,0,0" BorderBrush="#66000000" />
                         <Grid x:Name="PART_Indicator" HorizontalAlignment="Left">
-                            <Border Background="{TemplateBinding Foreground}" CornerRadius="5" Effect="{StaticResource AccentGlow}" />
+                            <Border Background="{TemplateBinding Foreground}" CornerRadius="5" Effect="{DynamicResource AccentGlow}" />
                             <Border CornerRadius="5,5,0,0" VerticalAlignment="Top" Height="4" Margin="2,1,2,0">
                                 <Border.Background>
                                     <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
@@ -697,29 +740,6 @@
         <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel" />
     </Style>
 
-    <!-- A raised card for big, scrolling content. The shadow is a separate layer behind it,
-         so scrolling the content never has to redraw the shadow. Use it with a Grid:
-         <Border Style="{StaticResource CardShadowLayer}" /> then the content card on top. -->
-    <Style x:Key="CardShadowLayer" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource CardBrush}" />
-        <Setter Property="CornerRadius" Value="16" />
-        <Setter Property="Effect" Value="{StaticResource CardShadow}" />
-        <Setter Property="IsHitTestVisible" Value="False" />
-        <Setter Property="RenderTransform">
-            <Setter.Value>
-                <TranslateTransform />
-            </Setter.Value>
-        </Setter>
-        <Style.Triggers>
-            <EventTrigger RoutedEvent="Loaded">
-                <BeginStoryboard Storyboard="{StaticResource CardEnter}" />
-            </EventTrigger>
-        </Style.Triggers>
-    </Style>
-
-    <Style x:Key="FlatCard" TargetType="Border" BasedOn="{StaticResource Card}">
-        <Setter Property="Effect" Value="{x:Null}" />
-    </Style>
 
     <Style TargetType="ListViewItem">
         <Setter Property="Foreground" Value="{StaticResource TextBrush}" />

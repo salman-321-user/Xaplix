@@ -1,18 +1,26 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Threading;
+using Xaplix.Helpers;
 
 namespace Xaplix;
 
 public partial class App : Application
 {
     /// <summary>How long the splash screen stays up at least, so its animation can play.</summary>
-    private static readonly TimeSpan MinimumSplashTime = TimeSpan.FromMilliseconds(1900);
+    private static TimeSpan MinimumSplashTime => Fx.Animations ? TimeSpan.FromMilliseconds(1700) : TimeSpan.FromMilliseconds(700);
+
+    public App()
+    {
+        // Decide the graphics level before any XAML (styles, animations) is loaded.
+        Fx.Initialize();
+    }
 
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         DispatcherUnhandledException += OnDispatcherUnhandledException;
+        Fx.ApplyTo(Resources);
 
         // Keep running while the splash closes and the main window opens.
         ShutdownMode = ShutdownMode.OnExplicitShutdown;

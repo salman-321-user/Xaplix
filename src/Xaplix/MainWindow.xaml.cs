@@ -25,6 +25,17 @@ public partial class MainWindow : Window
         Width = Math.Max(MinWidth, Math.Min(Width, work.Width * 0.9));
         Height = Math.Max(MinHeight, Math.Min(Height, work.Height * 0.9));
 
+        // Match the eye candy to what this PC can draw smoothly (see Fx).
+        if (!Fx.Animations)
+        {
+            PageHost.Triggers.Clear(); // no page slide-in
+        }
+
+        if (Fx.Level == GraphicsLevel.Low)
+        {
+            AmbientLight.Visibility = Visibility.Collapsed; // big gradients cost a lot without a GPU
+        }
+
         StateChanged += (_, _) =>
         {
             UpdateWindowStateVisuals();
@@ -45,6 +56,12 @@ public partial class MainWindow : Window
     /// <summary>Fades the window in (used after the splash screen).</summary>
     public void ShowWithFade()
     {
+        if (!Fx.Animations)
+        {
+            Show();
+            return;
+        }
+
         Opacity = 0;
         Show();
         BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(380))

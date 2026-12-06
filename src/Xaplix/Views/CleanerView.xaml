@@ -24,7 +24,7 @@
         </Grid>
 
         <!-- Summary -->
-        <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Background="{StaticResource HeroGradient}" Margin="0,20,0,14">
+        <ContentControl DockPanel.Dock="Top" Style="{StaticResource Card}" Background="{StaticResource HeroGradient}" Margin="0,20,0,14">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
@@ -32,7 +32,7 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <Border Width="60" Height="60" CornerRadius="30" Background="{StaticResource BrandGradient}" VerticalAlignment="Center"
-                        BorderBrush="#55FFFFFF" BorderThickness="1" Effect="{StaticResource AccentGlow}">
+                        BorderBrush="#55FFFFFF" BorderThickness="1" Effect="{DynamicResource AccentGlow}">
                     <TextBlock Style="{StaticResource Icon}" Text="&#xEA99;" FontSize="26" Foreground="White" HorizontalAlignment="Center" />
                 </Border>
                 <StackPanel Grid.Column="1" Margin="18,0,18,0" VerticalAlignment="Center">
@@ -46,7 +46,7 @@
                     <Button Content="Select none" Style="{StaticResource LinkButton}" Command="{Binding SelectNoneCommand}" Margin="0,8,0,0" />
                 </StackPanel>
             </Grid>
-        </Border>
+        </ContentControl>
 
         <!-- Categories -->
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
@@ -62,7 +62,7 @@
                 </ItemsControl.GroupStyle>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Style="{StaticResource RowCard}" Padding="16,12">
+                        <ContentControl Style="{StaticResource RowCard}" Padding="16,12">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
@@ -103,7 +103,7 @@
                                                MaxWidth="240" TextTrimming="CharacterEllipsis" ToolTip="{Binding Status}" />
                                 </StackPanel>
                             </Grid>
-                        </Border>
+                        </ContentControl>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

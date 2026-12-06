@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using Xaplix.Helpers;
 
 namespace Xaplix.Controls;
 
@@ -93,7 +94,8 @@ public sealed class RingGauge : FrameworkElement
         var from = (double)gauge.GetValue(DisplayValueProperty);
 
         // A change too small to see is not worth animating (and redrawing) for.
-        if (Math.Abs(to - from) < 0.5)
+        // On slow PCs the ring jumps straight to the new value.
+        if (Math.Abs(to - from) < 0.5 || !Fx.Animations)
         {
             gauge.BeginAnimation(DisplayValueProperty, null);
             gauge.SetValue(DisplayValueProperty, to);

@@ -3,6 +3,7 @@ using System.Windows.Input;
 using Xaplix.Core;
 using Xaplix.Helpers;
 using Xaplix.Models;
+using Xaplix.Services;
 
 namespace Xaplix.ViewModels;
 
@@ -79,6 +80,57 @@ public sealed class MainViewModel : ObservableObject
         : "Some system items need administrator rights.";
 
     public ICommand RestartAsAdminCommand { get; }
+
+    // ---------- Graphics quality ----------
+
+    private GraphicsMode _graphicsMode = Fx.Mode;
+
+    /// <summary>What the graphics button shows, such as "Auto · High".</summary>
+    public string GraphicsModeText => _graphicsMode == GraphicsMode.Auto
+        ? $"Auto · {Fx.Describe(Fx.DetectedLevel)}"
+        : _graphicsMode.ToString();
+
+    public string GraphicsHint => _graphicsMode switch
+    {
+        GraphicsMode.Auto => Fx.DetectedReason,
+        GraphicsMode.High => "All shadows and animations",
+        GraphicsMode.Balanced => "Fewer effects, smoother on most PCs",
+        _ => "Fastest: no effects or animations",
+    };
+
+    /// <summary>The choice differs from what is running, so a restart is needed to apply it.</summary>
+    public bool GraphicsRestartNeeded => _graphicsMode != Fx.Mode;
+
+    public ICommand CycleGraphicsCommand => _cycleGraphicsCommand ??= new RelayCommand(() =>
+    {
+        _graphicsMode = _graphicsMode switch
+        {
+            GraphicsMode.Auto => GraphicsMode.High,
+            GraphicsMode.High => GraphicsMode.Balanced,
+            GraphicsMode.Balanced => GraphicsMode.Low,
+            _ => GraphicsMode.Auto,
+        };
+
+        var settings = SettingsService.Load();
+        settings.GraphicsMode = _graphicsMode;
+        SettingsService.Save(settings);
+
+        OnPropertyChanged(nameof(GraphicsModeText));
+        OnPropertyChanged(nameof(GraphicsHint));
+        OnPropertyChanged(nameof(GraphicsRestartNeeded));
+    });
+
+    public ICommand RestartAppCommand => _restartAppCommand ??= new RelayCommand(() =>
+    {
+        if (Environment.ProcessPath is { } path)
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+            System.Windows.Application.Current.Shutdown();
+        }
+    });
+
+    private ICommand? _cycleGraphicsCommand;
+    private ICommand? _restartAppCommand;
 
     public void NavigateTo(object viewModel)
     {
