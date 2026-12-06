@@ -1,4 +1,5 @@
 using System.IO;
+using System.IO.Enumeration;
 using Xaplix.Helpers;
 using Xaplix.Models;
 
@@ -172,10 +173,15 @@ public static class JunkCleanerService
     };
 
     /// <summary>Finds the junk files of a category. Runs on a background thread.</summary>
-    public static List<FileEntry> Scan(JunkCategory category, CancellationToken cancellationToken = default)
+    /// <remarks>
+    /// Reads name, size and date straight from the directory listing, so no FileInfo
+    /// object (and no extra disk query) is needed per file.
+    /// </remarks>
+    public static (List<FileEntry> Files, long TotalSize) Scan(JunkCategory category, CancellationToken cancellationToken = default)
     {
         var result = new List<FileEntry>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        long totalSize = 0;
         var now = DateTime.UtcNow;
 
         foreach (var target in category.GetTargets())
@@ -185,60 +191,44 @@ public static class JunkCleanerService
                 continue;
             }
 
-            IEnumerator<FileInfo> files;
+            var options = Options(target.Recursive);
+            var pattern = target.Pattern;
+            var newestAllowed = target.MinAge is { } minAge ? now - minAge : DateTime.MaxValue;
+
+            var files = new FileSystemEnumerable<FileEntry>(
+                target.Folder,
+                (ref FileSystemEntry entry) => new FileEntry(entry.ToFullPath(), entry.Length),
+                options)
+            {
+                ShouldIncludePredicate = (ref FileSystemEntry entry) =>
+                    !entry.IsDirectory
+                    && entry.LastWriteTimeUtc.UtcDateTime <= newestAllowed
+                    && (pattern == "*" || FileSystemName.MatchesSimpleExpression(pattern, entry.FileName, ignoreCase: true)),
+            };
+
             try
             {
-                files = new DirectoryInfo(target.Folder)
-                    .EnumerateFiles(target.Pattern, Options(target.Recursive))
-                    .GetEnumerator();
-            }
-            catch
-            {
-                continue;
-            }
-
-            using (files)
-            {
-                while (true)
+                foreach (var file in files)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-
-                    FileInfo file;
-                    try
+                    if (seen.Add(file.Path))
                     {
-                        if (!files.MoveNext())
-                        {
-                            break;
-                        }
-
-                        file = files.Current;
-                    }
-                    catch
-                    {
-                        break;
-                    }
-
-                    try
-                    {
-                        if (target.MinAge is { } minAge && now - file.LastWriteTimeUtc < minAge)
-                        {
-                            continue;
-                        }
-
-                        if (seen.Add(file.FullName))
-                        {
-                            result.Add(new FileEntry(file.FullName, file.Length));
-                        }
-                    }
-                    catch
-                    {
-                        // File vanished while scanning.
+                        result.Add(file);
+                        totalSize += file.Size;
                     }
                 }
             }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch
+            {
+                // The folder went away or became unreadable mid-scan: keep what was found.
+            }
         }
 
-        return result;
+        return (result, totalSize);
     }
 
     /// <summary>Deletes the files found by the last scan. Runs on a background thread.</summary>
@@ -264,26 +254,13 @@ public static class JunkCleanerService
         foreach (var entry in category.Files)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            try
+            if (TryDelete(entry.Path))
             {
-                var file = new FileInfo(entry.Path);
-                if (!file.Exists)
-                {
-                    continue;
-                }
-
-                if (file.IsReadOnly)
-                {
-                    file.IsReadOnly = false;
-                }
-
-                file.Delete();
                 freed += entry.Size;
                 deleted++;
             }
-            catch
+            else
             {
-                // In use or protected: leave it alone.
                 failed++;
             }
         }
@@ -294,6 +271,46 @@ public static class JunkCleanerService
         }
 
         return new CleanResult(freed, deleted, failed);
+    }
+
+    /// <summary>
+    /// Deletes one file with a single call in the usual case. Only a read-only file needs a second try.
+    /// A file that is already gone counts as deleted. A file in use or protected is left alone.
+    /// </summary>
+    private static bool TryDelete(string path)
+    {
+        try
+        {
+            File.Delete(path);
+            return true;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            try
+            {
+                var attributes = File.GetAttributes(path);
+                if ((attributes & FileAttributes.ReadOnly) == 0)
+                {
+                    return false; // Protected, not read-only.
+                }
+
+                File.SetAttributes(path, attributes & ~FileAttributes.ReadOnly);
+                File.Delete(path);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+        catch (DirectoryNotFoundException)
+        {
+            return true;
+        }
+        catch
+        {
+            return false; // In use.
+        }
     }
 
     /// <summary>Removes empty sub folders left behind (never the target folder itself).</summary>

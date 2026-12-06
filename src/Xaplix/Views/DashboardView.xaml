@@ -46,7 +46,7 @@
                     <ColumnDefinition Width="1.4*" />
                 </Grid.ColumnDefinitions>
 
-                <Border Style="{StaticResource Card}">
+                <Border Style="{StaticResource HoverCard}">
                     <StackPanel>
                         <TextBlock Text="Processor" Style="{StaticResource SectionTitle}" />
                         <Grid Width="130" Height="130" Margin="0,16,0,10">
@@ -61,7 +61,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Grid.Column="2" Style="{StaticResource Card}">
+                <Border Grid.Column="2" Style="{StaticResource HoverCard}">
                     <StackPanel>
                         <TextBlock Text="Memory" Style="{StaticResource SectionTitle}" />
                         <Grid Width="130" Height="130" Margin="0,16,0,10">
@@ -76,7 +76,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Grid.Column="4" Style="{StaticResource Card}">
+                <Border Grid.Column="4" Style="{StaticResource HoverCard}">
                     <StackPanel>
                         <TextBlock Text="This PC" Style="{StaticResource SectionTitle}" />
                         <Grid Margin="0,14,0,0">
@@ -123,7 +123,7 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Style="{StaticResource Card}" Margin="0,0,14,14">
+                        <Border Style="{StaticResource HoverCard}" Margin="0,0,16,16">
                             <StackPanel>
                                 <DockPanel>
                                     <TextBlock Style="{StaticResource Icon}" Text="&#xEDA2;" FontSize="18" />

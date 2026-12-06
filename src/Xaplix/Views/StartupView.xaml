@@ -19,8 +19,7 @@
             <ItemsControl ItemsSource="{Binding Items}" Margin="0,0,10,0">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
-                                CornerRadius="12" Padding="16,13" Margin="0,0,0,8">
+                        <Border Style="{StaticResource RowCard}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
@@ -28,8 +27,16 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
 
-                                <Border Width="40" Height="40" CornerRadius="10" Background="{StaticResource Surface2Brush}" Margin="0,0,14,0" VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource Icon}" Text="&#xECAA;" FontSize="18" HorizontalAlignment="Center" />
+                                <Border Width="42" Height="42" CornerRadius="11" Margin="0,0,14,0" VerticalAlignment="Center"
+                                        BorderBrush="#335B93FF" BorderThickness="1">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                            <GradientStop Color="#334F8CFF" Offset="0" />
+                                            <GradientStop Color="#228B5CF6" Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xECAA;" FontSize="18" HorizontalAlignment="Center"
+                                               Foreground="{StaticResource AccentHoverBrush}" />
                                 </Border>
 
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">

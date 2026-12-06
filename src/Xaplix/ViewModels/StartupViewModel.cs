@@ -28,7 +28,7 @@ public sealed class StartupViewModel : ObservableObject, IActivatable
         });
     }
 
-    public ObservableCollection<StartupItem> Items { get; } = new();
+    public BulkObservableCollection<StartupItem> Items { get; } = new();
 
     public AsyncRelayCommand RefreshCommand { get; }
     public ICommand ToggleCommand { get; }
@@ -60,11 +60,7 @@ public sealed class StartupViewModel : ObservableObject, IActivatable
         try
         {
             var items = await Task.Run(StartupService.GetItems);
-            Items.Clear();
-            foreach (var item in items.OrderBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase))
-            {
-                Items.Add(item);
-            }
+            Items.ReplaceAll(items.OrderBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase));
 
             _loaded = true;
             UpdateSummary();

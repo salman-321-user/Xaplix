@@ -39,16 +39,19 @@
         </Grid>
 
         <!-- List -->
-        <Border Style="{StaticResource Card}" Padding="10,6">
-            <ListView ItemsSource="{Binding View}" SelectedItem="{Binding SelectedProcess}">
-                <ListView.View>
-                    <GridView>
-                        <GridViewColumn Header="Name" Width="380" DisplayMemberBinding="{Binding Name}" />
-                        <GridViewColumn Header="PID" Width="120" DisplayMemberBinding="{Binding Id}" />
-                        <GridViewColumn Header="Memory" Width="160" DisplayMemberBinding="{Binding MemoryText}" />
-                    </GridView>
-                </ListView.View>
-            </ListView>
-        </Border>
+        <Grid>
+            <Border Style="{StaticResource CardShadowLayer}" />
+            <Border Style="{StaticResource FlatCard}" Padding="10,6">
+                <ListView ItemsSource="{Binding View}" SelectedItem="{Binding SelectedProcess}">
+                    <ListView.View>
+                        <GridView>
+                            <GridViewColumn Header="Name" Width="380" DisplayMemberBinding="{Binding Name}" />
+                            <GridViewColumn Header="PID" Width="120" DisplayMemberBinding="{Binding Id}" />
+                            <GridViewColumn Header="Memory" Width="160" DisplayMemberBinding="{Binding MemoryText}" />
+                        </GridView>
+                    </ListView.View>
+                </ListView>
+            </Border>
+        </Grid>
     </DockPanel>
 </UserControl>

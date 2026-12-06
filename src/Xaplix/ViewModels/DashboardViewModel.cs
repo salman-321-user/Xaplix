@@ -59,8 +59,7 @@ public sealed class DashboardViewModel : ObservableObject, IActivatable
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
         _timer.Tick += (_, _) => UpdateLiveStats();
-        _timer.Start();
-        UpdateLiveStats();
+        // The timer is started by OnActivated, and only runs while the dashboard is on screen.
     }
 
     public string Greeting => $"Welcome back, {UserName}. Here's how your PC is doing.";
@@ -116,8 +115,30 @@ public sealed class DashboardViewModel : ObservableObject, IActivatable
 
     public void OnActivated()
     {
-        LoadDrives();
+        _ = LoadDrivesAsync();
         LoadStats();
+        SetLiveUpdates(_main.IsWindowVisible);
+    }
+
+    public void OnDeactivated() => SetLiveUpdates(false);
+
+    /// <summary>Starts or stops the CPU and memory updates. No point measuring what nobody can see.</summary>
+    public void SetLiveUpdates(bool enabled)
+    {
+        if (enabled == _timer.IsEnabled)
+        {
+            return;
+        }
+
+        if (enabled)
+        {
+            UpdateLiveStats();
+            _timer.Start();
+        }
+        else
+        {
+            _timer.Stop();
+        }
     }
 
     private void UpdateLiveStats()
@@ -132,10 +153,19 @@ public sealed class DashboardViewModel : ObservableObject, IActivatable
         Uptime = $"{(int)up.TotalDays}d {up.Hours}h {up.Minutes}m";
     }
 
-    private void LoadDrives()
+    private async Task LoadDrivesAsync()
     {
+        // Asking a drive whether it is ready can take a while (sleeping disks), so do it off the UI thread.
+        var drives = await Task.Run(SystemInfoService.GetDrives);
+
+        // Only rebuild the cards when something changed, so they don't flicker on every visit.
+        if (drives.SequenceEqual(Drives))
+        {
+            return;
+        }
+
         Drives.Clear();
-        foreach (var drive in SystemInfoService.GetDrives())
+        foreach (var drive in drives)
         {
             Drives.Add(drive);
         }

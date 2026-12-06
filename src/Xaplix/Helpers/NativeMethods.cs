@@ -43,6 +43,15 @@ internal static class NativeMethods
     public const int SHCNE_ASSOCCHANGED = 0x08000000;
 
     private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+    private const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+    private const int DWMWCP_ROUND = 2;
+
+    public const int SM_CXSIZEFRAME = 32;
+    public const int SM_CYSIZEFRAME = 33;
+    public const int SM_CXPADDEDBORDER = 92;
+
+    [DllImport("user32.dll")]
+    public static extern int GetSystemMetricsForDpi(int nIndex, uint dpi);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -75,6 +84,20 @@ internal static class NativeMethods
         catch
         {
             // Older Windows versions: keep the default title bar.
+        }
+    }
+
+    /// <summary>Asks Windows 11 to round the window corners. Ignored on Windows 10.</summary>
+    public static void UseRoundedCorners(IntPtr hwnd)
+    {
+        try
+        {
+            int preference = DWMWCP_ROUND;
+            DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref preference, sizeof(int));
+        }
+        catch
+        {
+            // Not supported on this Windows version.
         }
     }
 }

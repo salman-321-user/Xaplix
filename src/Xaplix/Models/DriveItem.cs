@@ -2,7 +2,7 @@ using Xaplix.Helpers;
 
 namespace Xaplix.Models;
 
-public sealed class DriveItem
+public sealed record DriveItem
 {
     public DriveItem(string name, string label, long totalBytes, long freeBytes)
     {

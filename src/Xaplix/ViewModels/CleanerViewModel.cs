@@ -95,12 +95,15 @@ public sealed class CleanerViewModel : ObservableObject
 
         try
         {
-            for (int i = 0; i < selected.Count; i++)
-            {
-                var category = selected[i];
-                category.Status = "Scanning…";
-                StatusText = $"Scanning {category.Name}…";
+            // The categories live in different folders, so scan them all at the same time.
+            // Each result is applied on the UI thread as soon as it is ready.
+            StatusText = "Scanning…";
+            int finished = 0;
+            long total = 0;
 
+            async Task ScanOneAsync(JunkCategory category)
+            {
+                category.Status = "Scanning…";
                 try
                 {
                     if (category.Kind == JunkKind.RecycleBin)
@@ -112,9 +115,9 @@ public sealed class CleanerViewModel : ObservableObject
                     }
                     else
                     {
-                        var files = await Task.Run(() => JunkCleanerService.Scan(category));
+                        var (files, size) = await Task.Run(() => JunkCleanerService.Scan(category));
                         category.Files = files;
-                        category.SizeBytes = files.Sum(f => f.Size);
+                        category.SizeBytes = size;
                         category.FileCount = files.Count;
                     }
 
@@ -123,19 +126,25 @@ public sealed class CleanerViewModel : ObservableObject
                         ? "Already clean"
                         : $"{category.FileCount:N0} item(s) found";
 
-                    if (category.FileCount > 0 && IsRunning(category.LockingProcess))
+                    if (category.FileCount > 0 && await Task.Run(() => IsRunning(category.LockingProcess)))
                     {
                         category.Status += " · close the browser first";
                     }
+
+                    total += category.SizeBytes;
                 }
                 catch (Exception ex)
                 {
                     category.Status = "Scan failed: " + ex.Message;
                 }
 
-                TotalFound = selected.Where(c => c.IsScanned).Sum(c => c.SizeBytes);
-                Progress = (i + 1) * 100.0 / selected.Count;
+                // Continuations run on the UI thread, so these updates never race.
+                finished++;
+                TotalFound = total;
+                Progress = finished * 100.0 / selected.Count;
             }
+
+            await Task.WhenAll(selected.Select(ScanOneAsync));
 
             StatusText = TotalFound > 0
                 ? $"Found {ByteFormatter.Format(TotalFound)} of junk. Review the list, then press Clean."

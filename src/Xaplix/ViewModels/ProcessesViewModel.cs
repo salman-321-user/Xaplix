@@ -34,7 +34,7 @@ public sealed class ProcessesViewModel : ObservableObject, IActivatable
         EndProcessCommand = new AsyncRelayCommand(EndProcessAsync, () => SelectedProcess is not null);
     }
 
-    public ObservableCollection<ProcessItem> Processes { get; } = new();
+    public BulkObservableCollection<ProcessItem> Processes { get; } = new();
     public ICollectionView View { get; }
 
     public ICommand RefreshCommand { get; }
@@ -66,9 +66,11 @@ public sealed class ProcessesViewModel : ObservableObject, IActivatable
 
     public void OnActivated() => RefreshCommand.Execute(null);
 
-    private bool Matches(object obj) =>
-        string.IsNullOrWhiteSpace(SearchText) ||
-        (obj is ProcessItem p && p.Name.Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase));
+    private bool Matches(object obj)
+    {
+        var search = _searchText.AsSpan().Trim();
+        return search.IsEmpty || (obj is ProcessItem p && p.Name.AsSpan().Contains(search, StringComparison.OrdinalIgnoreCase));
+    }
 
     private async Task RefreshAsync()
     {
@@ -96,11 +98,8 @@ public sealed class ProcessesViewModel : ObservableObject, IActivatable
             return result;
         });
 
-        Processes.Clear();
-        foreach (var item in list)
-        {
-            Processes.Add(item);
-        }
+        // One notification for the whole list: the sorted, filtered view re-sorts and redraws once.
+        Processes.ReplaceAll(list);
 
         var (total, available, _) = SystemInfoService.GetMemory();
         Summary = $"{list.Count} processes · {ByteFormatter.Format(total - available)} of {ByteFormatter.Format(total)} memory in use";

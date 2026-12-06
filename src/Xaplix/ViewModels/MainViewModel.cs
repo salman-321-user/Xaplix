@@ -9,6 +9,9 @@ namespace Xaplix.ViewModels;
 public sealed class MainViewModel : ObservableObject
 {
     private NavItem? _selectedNavItem;
+    private bool _windowVisible = true;
+
+    public bool IsWindowVisible => _windowVisible;
 
     public MainViewModel()
     {
@@ -46,11 +49,25 @@ public sealed class MainViewModel : ObservableObject
         get => _selectedNavItem;
         set
         {
-            if (SetProperty(ref _selectedNavItem, value) && value?.ViewModel is IActivatable page)
+            var previous = _selectedNavItem;
+            if (!SetProperty(ref _selectedNavItem, value))
+            {
+                return;
+            }
+
+            (previous?.ViewModel as IActivatable)?.OnDeactivated();
+            if (value?.ViewModel is IActivatable page)
             {
                 page.OnActivated();
             }
         }
+    }
+
+    /// <summary>Called by the window when it is minimised or restored, so the live stats stop while nobody sees them.</summary>
+    public void SetWindowVisible(bool visible)
+    {
+        _windowVisible = visible;
+        Dashboard.SetLiveUpdates(visible && ReferenceEquals(_selectedNavItem?.ViewModel, Dashboard));
     }
 
     public bool IsAdmin { get; }

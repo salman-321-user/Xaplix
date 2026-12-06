@@ -9,10 +9,11 @@ public sealed class ProcessItem
         Name = name;
         Id = id;
         MemoryBytes = memoryBytes;
+        MemoryText = ByteFormatter.Format(memoryBytes);
     }
 
     public string Name { get; }
     public int Id { get; }
     public long MemoryBytes { get; }
-    public string MemoryText => ByteFormatter.Format(MemoryBytes);
+    public string MemoryText { get; }
 }
