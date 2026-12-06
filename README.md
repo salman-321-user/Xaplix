@@ -67,11 +67,15 @@ Or open `Xaplix.sln` in Visual Studio and press **F5**.
 
 ### Make a single .exe
 
-```powershell
-dotnet publish src/Xaplix -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
-```
+There are two publish profiles:
 
-The app will be at `publish\Xaplix.exe`. It runs on PCs without .NET installed.
+| Profile | Command | Output | Size | Needs on the target PC |
+| --- | --- | --- | --- | --- |
+| **SingleExeLite** | `dotnet publish src/Xaplix -p:PublishProfile=SingleExeLite` | `publish\lite\Xaplix.exe` | ~1.3 MB | [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) |
+| **SingleExe** | `dotnet publish src/Xaplix -p:PublishProfile=SingleExe` | `publish\Xaplix.exe` | ~70 MB | Nothing (.NET is built in) |
+
+`SingleExe` downloads the .NET runtime from nuget.org the first time, so it needs access to `api.nuget.org`.
+`SingleExeLite` builds fully offline.
 
 ## Project structure
 

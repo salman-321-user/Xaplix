@@ -4,7 +4,7 @@
         xmlns:vm="clr-namespace:Xaplix.ViewModels"
         xmlns:views="clr-namespace:Xaplix.Views"
         Title="Xaplix · PC Cleaner &amp; Security"
-        Icon="Assets/logo.png"
+        Icon="Assets/xaplix.ico"
         Width="1200" Height="780" MinWidth="1000" MinHeight="640"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource BackgroundBrush}"

@@ -12,10 +12,15 @@
     <Product>Xaplix</Product>
     <Description>Clean, speed up and secure your Windows PC.</Description>
     <Version>1.0.0</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <Company>Muhammad Salman Haider</Company>
+    <Copyright>Copyright © 2026 Muhammad Salman Haider</Copyright>
+    <ApplicationIcon>Assets\xaplix.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
     <Resource Include="Assets\logo.png" />
+    <Resource Include="Assets\xaplix.ico" />
   </ItemGroup>
 
 </Project>
