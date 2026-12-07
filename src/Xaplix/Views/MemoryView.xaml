@@ -1,0 +1,128 @@
+<UserControl x:Class="Xaplix.Views.MemoryView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Xaplix.Controls">
+    <DockPanel>
+        <!-- Header -->
+        <Grid DockPanel.Dock="Top">
+            <StackPanel>
+                <TextBlock Text="RAM Booster" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="Close apps that run in the background without you opening them, and give unused memory back to Windows."
+                           Style="{StaticResource PageSubtitle}" Margin="0,4,280,0" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button Content="Refresh" Command="{Binding RefreshCommand}" MinWidth="110" />
+                <Button Content="Free up RAM" Style="{StaticResource PrimaryButton}" Command="{Binding FreeUpCommand}" MinWidth="140" Margin="10,0,0,0" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Memory summary -->
+        <ContentControl DockPanel.Dock="Top" Style="{StaticResource Card}" Background="{StaticResource HeroGradient}" Margin="0,20,0,14">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Grid Width="110" Height="110">
+                    <c:RingGauge Value="{Binding RamUsage}" StrokeThickness="10"
+                                 TrackBrush="{StaticResource Surface2Brush}" FillBrush="{StaticResource BrandGradient}" />
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding RamUsage, StringFormat={}{0:0}%}" FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        <TextBlock Text="RAM used" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Grid>
+
+                <StackPanel Grid.Column="1" Margin="24,0,18,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding RamText}" FontSize="22" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding StatusText}" Foreground="{StaticResource SubTextBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <ProgressBar IsIndeterminate="True" Margin="0,12,0,0" MaxWidth="420" HorizontalAlignment="Left" Width="420"
+                                 Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" VerticalAlignment="Center" MaxWidth="250">
+                    <StackPanel Orientation="Horizontal">
+                        <ToggleButton Style="{StaticResource ToggleSwitch}" IsChecked="{Binding CompactMemory}" VerticalAlignment="Center" />
+                        <TextBlock Text="Compact memory" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,0" />
+                    </StackPanel>
+                    <TextBlock Text="Asks open apps to hand back memory they aren't using. Nothing is closed."
+                               Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                </StackPanel>
+            </Grid>
+        </ContentControl>
+
+        <!-- List header -->
+        <Grid DockPanel.Dock="Top" Margin="2,0,12,10">
+            <TextBlock Text="{Binding Summary}" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button Content="Select all" Style="{StaticResource LinkButton}" Command="{Binding SelectAllCommand}" />
+                <Button Content="Select none" Style="{StaticResource LinkButton}" Command="{Binding SelectNoneCommand}" Margin="16,0,0,0" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Background apps -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <ItemsControl ItemsSource="{Binding Apps}" Margin="0,0,10,0">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <ContentControl Style="{StaticResource RowCard}" Padding="16,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Center" />
+
+                                <Border Grid.Column="1" Width="40" Height="40" CornerRadius="11" Margin="12,0,14,0"
+                                        BorderBrush="#335B93FF" BorderThickness="1">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                            <GradientStop Color="#334F8CFF" Offset="0" />
+                                            <GradientStop Color="#228B5CF6" Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                    <Grid>
+                                        <TextBlock Style="{StaticResource Icon}" Text="&#xE9F5;" FontSize="17" HorizontalAlignment="Center"
+                                                   Foreground="{StaticResource AccentHoverBrush}"
+                                                   Visibility="{Binding HasIcon, Converter={StaticResource InvBoolToVis}}" />
+                                        <Image Source="{Binding Icon}" Width="24" Height="24" RenderOptions.BitmapScalingMode="HighQuality" />
+                                    </Grid>
+                                </Border>
+
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                        <Border CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="{StaticResource Surface2Brush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsRecommended}" Value="True">
+                                                            <Setter Property="Background" Value="#3322C55E" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock Text="{Binding Reason}" FontSize="11" Foreground="{StaticResource SubTextBrush}" />
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding Path}" Style="{StaticResource Caption}" Opacity="0.75" Margin="0,3,0,0"
+                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="3" MinWidth="120" Margin="16,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding MemoryText}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                                    <TextBlock Text="{Binding DetailText}" Style="{StaticResource Caption}" HorizontalAlignment="Right" />
+                                </StackPanel>
+                            </Grid>
+                        </ContentControl>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

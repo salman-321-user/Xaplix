@@ -63,6 +63,9 @@ $r | ConvertTo-Json -Depth 5 -Compress
             checks.Add(Smb1Check());
             checks.Add(SecureBootCheck());
             checks.Add(FileExtensionsCheck());
+            checks.Add(BitLockerCheck());
+            checks.Add(MemoryIntegrityCheck());
+            checks.Add(SmartScreenCheck());
             return checks;
         });
     }
@@ -273,6 +276,63 @@ $r | ConvertTo-Json -Depth 5 -Compress
         return hide is int value && value == 0
             ? new SecurityCheck(title, CheckStatus.Good, "File extensions are visible, so fake files like invoice.pdf.exe are easy to spot.")
             : new SecurityCheck(title, CheckStatus.Warning, "File extensions are hidden. Malware can pretend to be a document (e.g. invoice.pdf.exe).", "Show extensions", "fix:showext");
+    }
+
+    private static SecurityCheck BitLockerCheck()
+    {
+        const string title = "Drive encryption (BitLocker)";
+        var drive = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows)) ?? "C:\\";
+
+        // Windows Explorer knows each drive's BitLocker state without administrator rights.
+        // 1 = on, 3 = on and unlocked; 2 = off; nothing = BitLocker not available (e.g. Windows Home).
+        var state = StaRunner.Run(() =>
+        {
+            var type = Type.GetTypeFromProgID("Shell.Application");
+            if (type is null)
+            {
+                return (object?)null;
+            }
+
+            dynamic shell = Activator.CreateInstance(type)!;
+            try
+            {
+                return (object?)shell.NameSpace(drive)?.Self?.ExtendedProperty("System.Volume.BitLockerProtection");
+            }
+            finally
+            {
+                System.Runtime.InteropServices.Marshal.FinalReleaseComObject(shell);
+            }
+        });
+
+        return Convert.ToInt32(state ?? 0) switch
+        {
+            1 or 3 or 5 => new SecurityCheck(title, CheckStatus.Good, $"Drive {drive.TrimEnd('\\')} is encrypted, so a stolen PC doesn't expose your files."),
+            2 or 4 or 6 => new SecurityCheck(title, CheckStatus.Warning,
+                $"Drive {drive.TrimEnd('\\')} is not encrypted. If the PC is lost or stolen, its files can be read.", "Open settings", "open:ms-settings:deviceencryption"),
+            _ => new SecurityCheck(title, CheckStatus.Unknown, "BitLocker is not available on this edition of Windows."),
+        };
+    }
+
+    private static SecurityCheck MemoryIntegrityCheck()
+    {
+        const string title = "Memory integrity";
+        var enabled = ReadLocalMachine(@"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled");
+        return enabled is int v && v == 1
+            ? new SecurityCheck(title, CheckStatus.Good, "Core isolation keeps malicious drivers out of the heart of Windows.")
+            : new SecurityCheck(title, CheckStatus.Warning, "Memory integrity (core isolation) is off. Turning it on blocks malicious drivers.",
+                "Open settings", "open:windowsdefender://coreisolation");
+    }
+
+    private static SecurityCheck SmartScreenCheck()
+    {
+        const string title = "SmartScreen";
+        var policy = ReadLocalMachine(@"SOFTWARE\Policies\Microsoft\Windows\System", "EnableSmartScreen");
+        var setting = ReadLocalMachine(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer", "SmartScreenEnabled") as string;
+        bool off = policy is int p && p == 0 || string.Equals(setting, "Off", StringComparison.OrdinalIgnoreCase);
+        return off
+            ? new SecurityCheck(title, CheckStatus.Warning, "SmartScreen is off, so Windows won't warn you about unsafe downloads and apps.",
+                "Open settings", "open:windowsdefender://appbrowser")
+            : new SecurityCheck(title, CheckStatus.Good, "Windows warns you before you run unknown or unsafe apps and downloads.");
     }
 
     // ---------- Actions ----------

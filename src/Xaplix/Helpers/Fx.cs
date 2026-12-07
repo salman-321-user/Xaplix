@@ -67,13 +67,8 @@ public static class Fx
     /// <summary>Whether entrance and page animations run. Read from XAML with x:Static.</summary>
     public static bool Animations { get; private set; } = true;
 
-    /// <summary>How often the dashboard refreshes CPU and memory.</summary>
-    public static TimeSpan LiveUpdateInterval => Level switch
-    {
-        GraphicsLevel.High => TimeSpan.FromSeconds(1.5),
-        GraphicsLevel.Balanced => TimeSpan.FromSeconds(2),
-        _ => TimeSpan.FromSeconds(3),
-    };
+    /// <summary>How often the dashboard refreshes CPU and memory. Reading them is cheap, so every PC gets once a second.</summary>
+    public static TimeSpan LiveUpdateInterval => TimeSpan.FromSeconds(1);
 
     /// <summary>How many junk categories are scanned at the same time.</summary>
     public static int MaxParallelScans => Level == GraphicsLevel.Low

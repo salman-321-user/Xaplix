@@ -52,10 +52,15 @@
                                 </StackPanel>
 
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                                    <Button Content="{Binding DelayText}" Style="{StaticResource LinkButton}" VerticalAlignment="Center" Margin="0,0,18,0"
+                                            Visibility="{Binding CanDelay, Converter={StaticResource BoolToVis}}"
+                                            ToolTip="Start this app a minute after sign-in, so your PC is ready sooner"
+                                            Command="{Binding DataContext.DelayCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}" />
                                     <Button Content="Open location" Style="{StaticResource LinkButton}" VerticalAlignment="Center"
                                             Command="{Binding DataContext.OpenLocationCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}" />
-                                    <TextBlock Text="{Binding StatusText}" Style="{StaticResource Caption}" Width="60" TextAlignment="Right"
+                                    <TextBlock Text="{Binding StatusText}" Style="{StaticResource Caption}" Width="64" TextAlignment="Right"
                                                VerticalAlignment="Center" Margin="22,0,10,0" />
                                     <ToggleButton Style="{StaticResource ToggleSwitch}" VerticalAlignment="Center"
                                                   IsChecked="{Binding IsEnabled, Mode=OneWay}"

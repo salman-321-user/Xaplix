@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#818CF8"/>
+      <stop offset="1" stop-color="#4F46E5"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.38"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- Side of the tile, seen below the face: gives the 3D depth -->
+  <rect x="3" y="6" width="42" height="42" rx="11" fill="#312E81"/>
+  <!-- Face -->
+  <rect x="3" y="3" width="42" height="42" rx="11" fill="url(#face)" stroke="#FFFFFF" stroke-opacity="0.3" stroke-width="1"/>
+  <!-- Light falling on the top half -->
+  <path d="M3,14 A11,11 0 0 1 14,3 H34 A11,11 0 0 1 45,14 V22 H3 Z" fill="url(#gloss)"/>
+  <!-- Symbol with its shadow -->
+  <path d="M18,18 H30 V30 H18 Z M21.5,21.5 H26.5 V26.5 H21.5 Z M21,13.5 V18 M27,13.5 V18 M21,30 V34.5 M27,30 V34.5 M13.5,21 H18 M13.5,27 H18 M30,21 H34.5 M30,27 H34.5" transform="translate(0 1.6)" fill="none" stroke="#000000" stroke-opacity="0.3" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M18,18 H30 V30 H18 Z M21.5,21.5 H26.5 V26.5 H21.5 Z M21,13.5 V18 M27,13.5 V18 M21,30 V34.5 M27,30 V34.5 M13.5,21 H18 M13.5,27 H18 M30,21 H34.5 M30,27 H34.5" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -9,7 +9,7 @@ using Xaplix.Services;
 
 namespace Xaplix.ViewModels;
 
-public sealed class CleanerViewModel : ObservableObject
+public sealed class CleanerViewModel : ObservableObject, IActivatable
 {
     private bool _isBusy;
     private double _progress;
@@ -19,10 +19,28 @@ public sealed class CleanerViewModel : ObservableObject
     public CleanerViewModel(bool isAdmin)
     {
         Categories = new ObservableCollection<JunkCategory>(JunkCleanerService.CreateCategories());
+        var settings = SettingsService.Load();
+        _cleanToRecycleBin = settings.CleanToRecycleBin;
         foreach (var category in Categories)
         {
             category.IsAvailable = !category.RequiresAdmin || isAdmin;
-            category.IsSelected = category.IsAvailable && category.DefaultSelected;
+            category.IsSelected = category.IsAvailable && category.DefaultSelected && !settings.UncheckedJunkCategories.Contains(category.Name);
+
+            // Remember what the user unticks, so it stays unticked (also for scheduled cleaning).
+            category.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(JunkCategory.IsSelected) && category.IsAvailable)
+                {
+                    SettingsService.Update(s =>
+                    {
+                        s.UncheckedJunkCategories.Remove(category.Name);
+                        if (!category.IsSelected && category.DefaultSelected)
+                        {
+                            s.UncheckedJunkCategories.Add(category.Name);
+                        }
+                    });
+                }
+            };
             if (!category.IsAvailable)
             {
                 category.Status = "Needs administrator";
@@ -33,9 +51,37 @@ public sealed class CleanerViewModel : ObservableObject
         CleanCommand = new AsyncRelayCommand(CleanAsync, () => !IsBusy && Categories.Any(c => c.IsSelected && c.IsScanned && c.FileCount > 0));
         SelectAllCommand = new RelayCommand(() => SetAll(true), () => !IsBusy);
         SelectNoneCommand = new RelayCommand(() => SetAll(false), () => !IsBusy);
+
+        TempFolders = new ObservableCollection<TempFolder>
+        {
+            new("Your temp folder", "%TEMP%", System.IO.Path.GetTempPath(), isAvailable: true),
+            new("Windows temp folder", System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Temp"),
+                System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Temp"), isAvailable: isAdmin),
+        };
+        ClearTempCommand = new AsyncRelayCommand(p => ClearTempAsync((TempFolder)p!),
+            p => p is TempFolder { IsAvailable: true, IsBusy: false } && !IsBusy);
     }
 
     public ObservableCollection<JunkCategory> Categories { get; }
+
+    private bool _cleanToRecycleBin;
+
+    /// <summary>Move cleaned files to the Recycle Bin so they can be restored, instead of deleting them.</summary>
+    public bool CleanToRecycleBin
+    {
+        get => _cleanToRecycleBin;
+        set
+        {
+            if (SetProperty(ref _cleanToRecycleBin, value))
+            {
+                SettingsService.Update(s => s.CleanToRecycleBin = value);
+            }
+        }
+    }
+
+    /// <summary>The two temp folders shown with their own Clear buttons.</summary>
+    public ObservableCollection<TempFolder> TempFolders { get; }
+    public ICommand ClearTempCommand { get; }
 
     public AsyncRelayCommand ScanCommand { get; }
     public AsyncRelayCommand CleanCommand { get; }
@@ -175,7 +221,9 @@ public sealed class CleanerViewModel : ObservableObject
 
         long size = toClean.Sum(c => c.SizeBytes);
         var answer = MessageBox.Show(
-            $"Delete {ByteFormatter.Format(size)} of junk files?\n\nFiles that are in use will be skipped. This cannot be undone.",
+            CleanToRecycleBin
+                ? $"Move {ByteFormatter.Format(size)} of junk files to the Recycle Bin?\n\nYou can restore them from there. The space is freed when you empty the Recycle Bin."
+                : $"Delete {ByteFormatter.Format(size)} of junk files?\n\nFiles that are in use will be skipped. This cannot be undone.",
             "Xaplix · Clean",
             MessageBoxButton.YesNo,
             MessageBoxImage.Question);
@@ -199,7 +247,8 @@ public sealed class CleanerViewModel : ObservableObject
 
                 try
                 {
-                    var result = await Task.Run(() => JunkCleanerService.Clean(category));
+                    bool toBin = CleanToRecycleBin && category.Kind != JunkKind.RecycleBin;
+                    var result = await Task.Run(() => JunkCleanerService.Clean(category, toBin));
                     totalFreed += result.FreedBytes;
                     totalSkipped += result.FailedFiles;
 
@@ -219,7 +268,9 @@ public sealed class CleanerViewModel : ObservableObject
             }
 
             TotalFound = 0;
-            StatsService.RecordClean(totalFreed);
+            HistoryService.Add("Junk clean", CleanToRecycleBin
+                ? $"Moved junk from {toClean.Count} categories to the Recycle Bin"
+                : $"Cleaned {toClean.Count} categories", totalFreed);
             StatusText = totalSkipped > 0
                 ? $"Done! Freed {ByteFormatter.Format(totalFreed)}. {totalSkipped:N0} file(s) were in use and were skipped."
                 : $"Done! Freed {ByteFormatter.Format(totalFreed)}.";
@@ -227,6 +278,76 @@ public sealed class CleanerViewModel : ObservableObject
         finally
         {
             IsBusy = false;
+        }
+    }
+
+    private bool _measuring;
+
+    public void OnActivated() => _ = MeasureTempFoldersAsync();
+
+    private async Task MeasureTempFoldersAsync()
+    {
+        if (_measuring)
+        {
+            return;
+        }
+
+        _measuring = true;
+        try
+        {
+            foreach (var folder in TempFolders.Where(f => f.IsAvailable && !f.IsBusy))
+            {
+                folder.Status = "Checking…";
+                var category = JunkCleanerService.CreateFolderCategory(folder.Name, folder.Path);
+                var (files, size) = await Task.Run(() => JunkCleanerService.Scan(category));
+                folder.SizeBytes = size;
+                folder.Status = files.Count == 0 ? "Empty" : $"{files.Count:N0} file(s)";
+            }
+        }
+        finally
+        {
+            _measuring = false;
+        }
+    }
+
+    private async Task ClearTempAsync(TempFolder folder)
+    {
+        var answer = MessageBox.Show(
+            $"Delete everything in {folder.DisplayPath}?\n\nFiles that apps are using right now will be skipped. This cannot be undone.",
+            "Xaplix · Clear temp folder", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (answer != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        folder.IsBusy = true;
+        folder.Status = "Clearing…";
+        try
+        {
+            var category = JunkCleanerService.CreateFolderCategory(folder.Name, folder.Path);
+            var result = await Task.Run(() =>
+            {
+                var (files, _) = JunkCleanerService.Scan(category);
+                category.Files = files;
+                return JunkCleanerService.Clean(category, CleanToRecycleBin);
+            });
+
+            HistoryService.Add("Temp folder", $"Cleared {folder.DisplayPath}", result.FreedBytes);
+            folder.Status = result.FailedFiles > 0
+                ? $"Freed {ByteFormatter.Format(result.FreedBytes)} · {result.FailedFiles:N0} in use"
+                : $"Freed {ByteFormatter.Format(result.FreedBytes)}";
+
+            var (_, leftSize) = await Task.Run(() => JunkCleanerService.Scan(category));
+            folder.SizeBytes = leftSize;
+        }
+        catch (Exception ex)
+        {
+            folder.Status = "Failed: " + ex.Message;
+        }
+        finally
+        {
+            folder.IsBusy = false;
+            CommandManager.InvalidateRequerySuggested();
         }
     }
 

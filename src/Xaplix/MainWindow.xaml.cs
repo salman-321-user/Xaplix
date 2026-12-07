@@ -53,6 +53,34 @@ public partial class MainWindow : Window
         NativeMethods.UseRoundedCorners(hwnd);
     }
 
+    /// <summary>Tells the pages whether anyone can see them, so live updates stop while hidden.</summary>
+    public void SetPageVisible(bool visible) => ((MainViewModel)DataContext).SetWindowVisible(visible);
+
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        if (App.Current.ShouldHideOnClose())
+        {
+            // Keep running in the notification area.
+            e.Cancel = true;
+            if (_isFullScreen)
+            {
+                ExitFullScreen();
+            }
+
+            Hide();
+            SetPageVisible(false);
+            return;
+        }
+
+        base.OnClosing(e);
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        base.OnClosed(e);
+        App.Current.ExitApp();
+    }
+
     /// <summary>Fades the window in (used after the splash screen).</summary>
     public void ShowWithFade()
     {

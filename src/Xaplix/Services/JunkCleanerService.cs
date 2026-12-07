@@ -113,6 +113,11 @@ public static class JunkCleanerService
         return list;
     }
 
+    /// <summary>A category for every file in one folder, whatever its age. Used by the temp folder buttons.</summary>
+    public static JunkCategory CreateFolderCategory(string name, string folder) =>
+        new(name, string.Empty, SystemGroup, string.Empty, requiresAdmin: false,
+            () => new[] { new JunkTarget(folder) });
+
     private static void AddChromiumBrowser(List<JunkCategory> list, string name, string userDataDir, string processName)
     {
         if (!Directory.Exists(userDataDir))
@@ -232,7 +237,8 @@ public static class JunkCleanerService
     }
 
     /// <summary>Deletes the files found by the last scan. Runs on a background thread.</summary>
-    public static CleanResult Clean(JunkCategory category, CancellationToken cancellationToken = default)
+    /// <param name="toRecycleBin">Move the files to the Recycle Bin instead of deleting them, so they can be restored.</param>
+    public static CleanResult Clean(JunkCategory category, bool toRecycleBin = false, CancellationToken cancellationToken = default)
     {
         if (category.Kind == JunkKind.RecycleBin)
         {
@@ -250,6 +256,26 @@ public static class JunkCleanerService
         long freed = 0;
         int deleted = 0;
         int failed = 0;
+
+        if (toRecycleBin)
+        {
+            var paths = category.Files.Select(f => f.Path).ToList();
+            RecycleBin.Send(paths);
+            foreach (var entry in category.Files)
+            {
+                if (File.Exists(entry.Path))
+                {
+                    failed++;
+                }
+                else
+                {
+                    freed += entry.Size;
+                    deleted++;
+                }
+            }
+
+            return new CleanResult(freed, deleted, failed);
+        }
 
         foreach (var entry in category.Files)
         {

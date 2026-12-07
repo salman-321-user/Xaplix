@@ -7,31 +7,75 @@
             <TextBlock Text="Dashboard" Style="{StaticResource PageTitle}" />
             <TextBlock Text="{Binding Greeting}" Style="{StaticResource PageSubtitle}" />
 
-            <!-- Hero -->
+            <!-- Hero: PC health score -->
             <ContentControl Style="{StaticResource Card}" Background="{StaticResource HeroGradient}" Margin="0,22,0,0" Padding="26">
                 <Grid>
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <TextBlock Text="Keep your PC clean, fast and secure" FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap" />
-                        <TextBlock Text="Scan for junk files to free up space, and check that your security settings protect you."
-                                   Foreground="{StaticResource SubTextBrush}" Margin="0,6,20,0" TextWrapping="Wrap" />
-                        <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+
+                    <Grid Width="140" Height="140" VerticalAlignment="Top">
+                        <c:RingGauge Value="{Binding HealthScore}" StrokeThickness="13"
+                                     TrackBrush="{StaticResource Surface2Brush}" FillBrush="{StaticResource BrandGradient}" />
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding HealthScore}" FontSize="36" FontWeight="Bold" HorizontalAlignment="Center" />
+                            <TextBlock Text="out of 100" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
+
+                    <StackPanel Grid.Column="1" Margin="26,0,20,0">
+                        <TextBlock FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap">
+                            <Run Text="PC health:" /><Run Text=" " /><Run Text="{Binding HealthGrade, Mode=OneWay}" Foreground="{StaticResource AccentHoverBrush}" />
+                        </TextBlock>
+                        <TextBlock Text="{Binding HealthStatus}" Foreground="{StaticResource SubTextBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                        <ProgressBar IsIndeterminate="True" Margin="0,10,0,0" MaxWidth="360" HorizontalAlignment="Left" Width="360"
+                                     Visibility="{Binding HealthBusy, Converter={StaticResource BoolToVis}}" />
+
+                        <!-- What lowers the score, each with a button to fix it -->
+                        <ItemsControl ItemsSource="{Binding HealthIssues}" Margin="0,10,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" Margin="0,4">
+                                        <Ellipse Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,10,0">
+                                            <Ellipse.Style>
+                                                <Style TargetType="Ellipse">
+                                                    <Setter Property="Fill" Value="{StaticResource WarnBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsSerious}" Value="True">
+                                                            <Setter Property="Fill" Value="{StaticResource BadBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Ellipse.Style>
+                                        </Ellipse>
+                                        <TextBlock Text="{Binding Text}" VerticalAlignment="Center" />
+                                        <Button Content="{Binding ActionText}" Style="{StaticResource LinkButton}" Margin="12,0,0,0" VerticalAlignment="Center"
+                                                Command="{Binding DataContext.FixIssueCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding Action}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
                             <StackPanel>
                                 <TextBlock Text="Space freed by Xaplix" Style="{StaticResource Caption}" />
-                                <TextBlock Text="{Binding TotalCleanedText}" FontSize="19" FontWeight="SemiBold" Margin="0,2,0,0" />
+                                <TextBlock Text="{Binding TotalCleanedText}" FontSize="17" FontWeight="SemiBold" Margin="0,2,0,0" />
                             </StackPanel>
                             <StackPanel Margin="40,0,0,0">
                                 <TextBlock Text="Last cleaned" Style="{StaticResource Caption}" />
-                                <TextBlock Text="{Binding LastCleanedText}" FontSize="19" FontWeight="SemiBold" Margin="0,2,0,0" />
+                                <TextBlock Text="{Binding LastCleanedText}" FontSize="17" FontWeight="SemiBold" Margin="0,2,0,0" />
                             </StackPanel>
                         </StackPanel>
                     </StackPanel>
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <Button Content="Scan for junk" Style="{StaticResource PrimaryButton}" Command="{Binding SmartScanCommand}" MinWidth="180" Padding="18,11" />
-                        <Button Content="Check security" Command="{Binding SecurityCheckCommand}" MinWidth="180" Padding="18,11" Margin="0,10,0,0" />
+
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                        <Button Content="Fix issues" Style="{StaticResource PrimaryButton}" Command="{Binding FixAllCommand}" MinWidth="180" Padding="18,11" />
+                        <Button Content="Scan for junk" Command="{Binding SmartScanCommand}" MinWidth="180" Padding="18,11" Margin="0,10,0,0" />
+                        <Button Content="Check again" Style="{StaticResource LinkButton}" Command="{Binding RefreshHealthCommand}"
+                                HorizontalAlignment="Center" Margin="0,12,0,0" />
                     </StackPanel>
                 </Grid>
             </ContentControl>
@@ -48,7 +92,10 @@
 
                 <ContentControl Style="{StaticResource HoverCard}">
                     <StackPanel>
-                        <TextBlock Text="Processor" Style="{StaticResource SectionTitle}" />
+                        <StackPanel Orientation="Horizontal">
+                            <Image Source="{StaticResource Icon.Cpu}" Width="30" Height="30" RenderOptions.BitmapScalingMode="HighQuality" />
+                            <TextBlock Text="Processor" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                        </StackPanel>
                         <Grid Width="130" Height="130" Margin="0,16,0,10">
                             <c:RingGauge Value="{Binding CpuUsage}" StrokeThickness="12"
                                          TrackBrush="{StaticResource Surface2Brush}" FillBrush="{StaticResource BrandGradient}" />
@@ -58,12 +105,17 @@
                             </StackPanel>
                         </Grid>
                         <TextBlock Text="{Binding LogicalProcessors}" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                        <c:Sparkline Values="{Binding CpuPoints}" Maximum="100" Height="38" Margin="0,12,0,0" Stroke="{StaticResource AccentBrush}"
+                                     ToolTip="Last 60 seconds" />
                     </StackPanel>
                 </ContentControl>
 
                 <ContentControl Grid.Column="2" Style="{StaticResource HoverCard}">
                     <StackPanel>
-                        <TextBlock Text="Memory" Style="{StaticResource SectionTitle}" />
+                        <StackPanel Orientation="Horizontal">
+                            <Image Source="{StaticResource Icon.Ram}" Width="30" Height="30" RenderOptions.BitmapScalingMode="HighQuality" />
+                            <TextBlock Text="Memory" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                        </StackPanel>
                         <Grid Width="130" Height="130" Margin="0,16,0,10">
                             <c:RingGauge Value="{Binding RamUsage}" StrokeThickness="12"
                                          TrackBrush="{StaticResource Surface2Brush}" FillBrush="{StaticResource BrandGradient}" />
@@ -73,6 +125,8 @@
                             </StackPanel>
                         </Grid>
                         <TextBlock Text="{Binding RamText}" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                        <c:Sparkline Values="{Binding RamPoints}" Maximum="100" Height="38" Margin="0,12,0,0" Stroke="#8B5CF6"
+                                     ToolTip="Last 60 seconds" />
                     </StackPanel>
                 </ContentControl>
 
@@ -113,6 +167,30 @@
                 </ContentControl>
             </Grid>
 
+            <!-- Disk and network activity -->
+            <UniformGrid Columns="2" Margin="0,18,0,0">
+                <ContentControl Style="{StaticResource HoverCard}" Margin="0,0,9,0">
+                    <StackPanel>
+                        <DockPanel>
+                            <Image Source="{StaticResource Icon.Drive}" Width="30" Height="30" RenderOptions.BitmapScalingMode="HighQuality" />
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding DiskText}" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Text="Disk activity" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                        </DockPanel>
+                        <c:Sparkline Values="{Binding DiskPoints}" Maximum="0" Height="54" Margin="0,14,0,0" Stroke="#22D3EE" ToolTip="Last 60 seconds" />
+                    </StackPanel>
+                </ContentControl>
+                <ContentControl Style="{StaticResource HoverCard}" Margin="9,0,0,0">
+                    <StackPanel>
+                        <DockPanel>
+                            <Image Source="{StaticResource Icon.Processes}" Width="30" Height="30" RenderOptions.BitmapScalingMode="HighQuality" />
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding NetText}" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Text="Network" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                        </DockPanel>
+                        <c:Sparkline Values="{Binding NetPoints}" Maximum="0" Height="54" Margin="0,14,0,0" Stroke="#34D399" ToolTip="Last 60 seconds" />
+                    </StackPanel>
+                </ContentControl>
+            </UniformGrid>
+
             <!-- Drives -->
             <TextBlock Text="Storage" Style="{StaticResource SectionTitle}" Margin="0,26,0,12" />
             <ItemsControl ItemsSource="{Binding Drives}">
@@ -126,7 +204,7 @@
                         <ContentControl Style="{StaticResource HoverCard}" Margin="0,0,16,16">
                             <StackPanel>
                                 <DockPanel>
-                                    <TextBlock Style="{StaticResource Icon}" Text="&#xEDA2;" FontSize="18" />
+                                    <Image Source="{StaticResource Icon.Drive}" Width="28" Height="28" RenderOptions.BitmapScalingMode="HighQuality" />
                                     <TextBlock DockPanel.Dock="Right" Text="{Binding UsedPercent, StringFormat={}{0:0}% used}"
                                                Style="{StaticResource Caption}" VerticalAlignment="Center" />
                                     <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />

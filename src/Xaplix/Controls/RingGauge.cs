@@ -103,7 +103,7 @@ public sealed class RingGauge : FrameworkElement
         }
 
         // A ring needs no more than 30 frames a second to look smooth, so ask for that and save half the redraws.
-        var animation = new DoubleAnimation(to, TimeSpan.FromMilliseconds(600)) { EasingFunction = Ease };
+        var animation = new DoubleAnimation(to, TimeSpan.FromMilliseconds(450)) { EasingFunction = Ease };
         Timeline.SetDesiredFrameRate(animation, 30);
         gauge.BeginAnimation(DisplayValueProperty, animation);
     }
